@@ -1,0 +1,183 @@
+export const centerPreviewHostBase = "/center.webapp/_internal/ui/center";
+
+export const buildPreviewHref = ({
+  path,
+  pane = "purple",
+  layout = "fill",
+  wrap = "pane",
+  placementPath,
+}) => {
+  const searchParams = new URLSearchParams();
+  searchParams.set("embed", "1");
+  if (layout !== "intrinsic") {
+    searchParams.set("layout", layout);
+  }
+  if (pane !== "purple") {
+    searchParams.set("pane", pane);
+  }
+  if (wrap !== "pane") {
+    searchParams.set("wrap", wrap);
+  }
+  if (placementPath) {
+    searchParams.set("placementPath", placementPath);
+  }
+  return `${centerPreviewHostBase}/${path}?${searchParams.toString()}`;
+};
+
+export const PreviewGrid = ({ minWidth = "18rem", gap = "0.7rem", children }) => (
+  <section style={{ display: "grid", gap }}>
+    <div
+      style={{
+        display: "grid",
+        alignItems: "stretch",
+        gap,
+        gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${minWidth}), 1fr))`,
+      }}
+    >
+      {children}
+    </div>
+  </section>
+);
+
+export const PreviewCard = ({
+  label,
+  path,
+  pane = "purple",
+  layout = "fill",
+  wrap = "pane",
+  placementPath,
+  height = 320,
+}) => (
+  <div
+    data-docs-preview-card="1"
+    style={{
+      display: "grid",
+      gridTemplateRows: "auto minmax(0, 1fr)",
+      gap: "0.28rem",
+      borderRadius: "0.72rem",
+      border: "1px solid rgba(148, 163, 184, 0.16)",
+      background: "rgba(15, 15, 17, 0.94)",
+      padding: "0.42rem",
+    }}
+  >
+    <div
+      style={{
+        minWidth: 0,
+        color: "#64748b",
+        fontSize: "0.63rem",
+        fontWeight: 650,
+        letterSpacing: "0.06em",
+        lineHeight: 1.15,
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        textTransform: "uppercase",
+        whiteSpace: "nowrap",
+      }}
+    >
+      <span>{label}</span>
+    </div>
+    <div
+      style={{
+        borderRadius: "0.52rem",
+        border: "1px solid rgba(148, 163, 184, 0.22)",
+        background:
+          "radial-gradient(circle at top, rgba(157, 78, 221, 0.08), transparent 30%), rgba(7, 9, 12, 0.9)",
+        overflow: "hidden",
+      }}
+    >
+      <iframe
+        data-docs-live-preview-status-target="preview-card"
+        title={`${label} live preview`}
+        src={buildPreviewHref({ path, pane, layout, wrap, placementPath })}
+        loading="lazy"
+        style={{
+          display: "block",
+          width: "100%",
+          height: "100%",
+          minHeight: `${height}px`,
+          border: 0,
+          background: "transparent",
+        }}
+      />
+    </div>
+  </div>
+);
+
+# Chats
+
+<DocumentType type="guide" />
+
+Use Chats when work needs help from a person, virtual friend, or assistant, or when a task should wait in a queue.
+
+<PreviewGrid minWidth="18rem" gap="0.7rem">
+  <PreviewCard
+    placementPath="docs.center.user-guide-collaboration-and-handoffs.preview.chats-route-v4"
+    label="Chats route"
+    path="workspace/WorkspaceChatsOverviewPreview"
+    layout="fill"
+    height={420}
+  />
+</PreviewGrid>
+
+## Choose The Right Path
+
+| Path | Use it when | Result |
+| --- | --- | --- |
+| **Ask for help** | You already know who should help right now. | Center starts a chat with the selected helper. |
+| **Make a request** | The work should sit in a queue until someone claims it. | Center adds the task to the Requests section in Chats. |
+
+<PreviewGrid minWidth="18rem" gap="0.7rem">
+  <PreviewCard
+    placementPath="docs.center.user-guide-collaboration-and-handoffs.preview.ask-for-help-v2"
+    label="Ask for help"
+    path="workspace/WorkspaceHandoffInlinePreview"
+    layout="fill"
+    height={520}
+  />
+  <PreviewCard
+    placementPath="docs.center.user-guide-collaboration-and-handoffs.preview.make-request-v2"
+    label="Make a request"
+    path="workspace/WorkspaceRequestDialogPreview"
+    layout="fill"
+    height={520}
+  />
+</PreviewGrid>
+
+## Start A Chat
+
+1. Select the documents or files that matter, if the conversation should stay narrow.
+2. Open **Ask for help**.
+3. Write a short instruction for the helper.
+4. Choose the person, virtual friend, or model.
+5. Start the chat.
+
+Center should attach the shared items to the conversation instead of forcing you to paste everything into plain text.
+
+## Create A Request
+
+1. Open **Make a request**.
+2. Choose whether the request is for a specific friend or for the open queue.
+3. Describe the work clearly.
+4. Create the request.
+
+After that, the request appears in **Chats** until someone claims it.
+
+## Keep Track Of Active Work
+
+Use **Chats** to:
+
+- open active conversations
+- find requests that still need attention
+- follow a claimed request into its chat
+- continue a thread after a handoff starts
+
+## Review Returned Work In Documents
+
+Chat and request flows can produce a safe copy for review.
+
+When that happens, return to [Documents](/center/document-model) to decide whether to merge or reject the returned work.
+
+## Related Pages
+
+- [Center User Guide](/center/user-guide-overview)
+- [Documents](/center/document-model)

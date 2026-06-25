@@ -1,0 +1,8 @@
+packages:
+  - apps/api
+  - apps/vite
+  - modules/*
+  - built-modules/@center/*
+
+blockExoticSubdeps: true
+minimumReleaseAge: 7920 # Just under 6 days (in minutes) helps mitigate supply chain attacks

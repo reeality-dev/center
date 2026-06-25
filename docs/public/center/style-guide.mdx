@@ -1,0 +1,984 @@
+export const pageVars = {
+  "--guide-bg": "#07090c",
+  "--guide-panel": "rgba(15, 15, 17, 0.94)",
+  "--guide-panel-soft": "rgba(18, 18, 20, 0.88)",
+  "--guide-border": "rgba(148, 163, 184, 0.16)",
+  "--guide-border-strong": "rgba(148, 163, 184, 0.22)",
+  "--guide-text": "#e2e8f0",
+  "--guide-text-soft": "#cbd5e1",
+  "--guide-text-muted": "#94a3b8",
+  "--guide-text-subtle": "#64748b",
+  "--guide-purple": "#c77dff",
+  "--guide-purple-soft": "rgba(157, 78, 221, 0.16)",
+  "--guide-gold": "#f5d061",
+  "--guide-gold-soft": "rgba(212, 175, 55, 0.16)",
+  "--guide-cyan": "#22d3ee",
+  fontFamily:
+    'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+};
+
+export const previewHostBase = "/center.webapp/_internal/ui/center";
+export const previewPlacementPath = "docs.center.style-guide";
+
+export const flattenChildren = (children) =>
+  children.flat(Infinity).filter((child) => child != null && child !== false);
+
+export const element = (type, props = {}, ...children) => {
+  const next = { __moduleUiType: type };
+  const resolvedChildren = flattenChildren(children);
+  if (props && Object.keys(props).length > 0) {
+    next.props = props;
+  }
+  if (resolvedChildren.length > 0) {
+    next.children = resolvedChildren;
+  }
+  return next;
+};
+
+export const encodeJsonToBase64Url = (value) => {
+  const json = JSON.stringify(value);
+  if (typeof Buffer !== "undefined") {
+    return Buffer.from(json, "utf8").toString("base64url");
+  }
+  const bytes = new TextEncoder().encode(json);
+  let binary = "";
+  bytes.forEach((byte) => {
+    binary += String.fromCharCode(byte);
+  });
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+};
+
+export const buildPreviewHref = ({
+  path,
+  exportName,
+  props = {},
+  bindings = {},
+  embed = true,
+  layout = "intrinsic",
+  pane = "purple",
+  appearance = "default",
+  placementPath = previewPlacementPath,
+  wrap = "pane",
+}) => {
+  const searchParams = new URLSearchParams();
+  if (embed) {
+    searchParams.set("embed", "1");
+  }
+  if (exportName) {
+    searchParams.set("export", exportName);
+  }
+  if (appearance !== "default") {
+    searchParams.set("appearance", appearance);
+  }
+  if (layout !== "intrinsic") {
+    searchParams.set("layout", layout);
+  }
+  if (pane !== "purple") {
+    searchParams.set("pane", pane);
+  }
+  if (wrap !== "pane") {
+    searchParams.set("wrap", wrap);
+  }
+  if (placementPath) {
+    searchParams.set("placementPath", placementPath);
+  }
+  if (props && Object.keys(props).length > 0) {
+    searchParams.set("props64", encodeJsonToBase64Url(props));
+  }
+  if (bindings && Object.keys(bindings).length > 0) {
+    searchParams.set("bindings64", encodeJsonToBase64Url(bindings));
+  }
+  return `${previewHostBase}/${path}?${searchParams.toString()}`;
+};
+
+export const badge = (label, tone = "neutral") => {
+  const tones = {
+    neutral: {
+      background: "rgba(15, 23, 42, 0.44)",
+      color: pageVars["--guide-text-soft"],
+      borderColor: "rgba(148, 163, 184, 0.12)",
+    },
+    purple: {
+      background: pageVars["--guide-purple-soft"],
+      color: pageVars["--guide-purple"],
+      borderColor: "rgba(199, 125, 255, 0.22)",
+    },
+    gold: {
+      background: pageVars["--guide-gold-soft"],
+      color: pageVars["--guide-gold"],
+      borderColor: "rgba(245, 208, 97, 0.22)",
+    },
+  };
+  const resolvedTone = tones[tone] ?? tones.neutral;
+  return element(
+    "span",
+    {
+      style: {
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: "999px",
+        border: `1px solid ${resolvedTone.borderColor}`,
+        background: resolvedTone.background,
+        color: resolvedTone.color,
+        padding: "0.24rem 0.58rem",
+        fontSize: "0.72rem",
+        fontWeight: 650,
+        lineHeight: 1,
+      },
+    },
+    label,
+  );
+};
+
+export const symbol = (label) =>
+  element(
+    "span",
+    {
+      "aria-hidden": true,
+      style: {
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        minWidth: "1rem",
+        height: "1rem",
+        borderRadius: "999px",
+        background: "rgba(255, 255, 255, 0.08)",
+        color: pageVars["--guide-text-soft"],
+        fontSize: "0.68rem",
+        lineHeight: 1,
+      },
+    },
+    label,
+  );
+
+export const samplePanel = (
+  eyebrow,
+  title,
+  detail,
+  accent = pageVars["--guide-cyan"],
+) =>
+  element(
+    "div",
+    {
+      style: {
+        display: "grid",
+        gap: "0.45rem",
+        minHeight: "100%",
+        borderRadius: "1rem",
+        border: "1px solid rgba(148, 163, 184, 0.14)",
+        background: "rgba(15, 23, 42, 0.38)",
+        padding: "0.85rem",
+        boxSizing: "border-box",
+      },
+    },
+    element(
+      "div",
+      {
+        style: {
+          color: accent,
+          fontSize: "0.7rem",
+          fontWeight: 700,
+          letterSpacing: "0.08em",
+          textTransform: "uppercase",
+        },
+      },
+      eyebrow,
+    ),
+    element(
+      "div",
+      {
+        style: {
+          color: pageVars["--guide-text"],
+          fontSize: "0.92rem",
+          fontWeight: 700,
+        },
+      },
+      title,
+    ),
+    element(
+      "div",
+      {
+        style: {
+          color: pageVars["--guide-text-muted"],
+          fontSize: "0.8rem",
+          lineHeight: 1.5,
+        },
+      },
+      detail,
+    ),
+  );
+
+export const panePreviewChildren = [
+  element(
+    "div",
+    {
+      style: {
+        display: "grid",
+        gap: "0.35rem",
+      },
+    },
+    element(
+      "div",
+      {
+        style: {
+          color: "var(--workspace-text-muted)",
+          fontSize: "0.7rem",
+          fontWeight: 700,
+          letterSpacing: "0.1em",
+          textTransform: "uppercase",
+        },
+      },
+      "Foundation",
+    ),
+    element(
+      "h3",
+      {
+        style: {
+          margin: 0,
+          color: "var(--workspace-text)",
+          fontSize: "1rem",
+          fontWeight: 700,
+        },
+      },
+      "CenterStyledPaneStyle",
+    ),
+    element(
+      "p",
+      {
+        style: {
+          margin: 0,
+          color: "var(--workspace-text-muted)",
+          fontSize: "0.82rem",
+          lineHeight: 1.5,
+        },
+      },
+      "Live pane chrome from the shared Center UI module.",
+    ),
+  ),
+  element(
+    "div",
+    {
+      style: {
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "0.45rem",
+      },
+    },
+    badge("Shared surface", "purple"),
+    badge("Live preview", "gold"),
+  ),
+];
+
+export const goldPanePreviewChildren = [
+  element(
+    "div",
+    {
+      style: {
+        display: "grid",
+        gap: "0.35rem",
+      },
+    },
+    element(
+      "div",
+      {
+        style: {
+          color: "var(--workspace-text-muted)",
+          fontSize: "0.7rem",
+          fontWeight: 700,
+          letterSpacing: "0.1em",
+          textTransform: "uppercase",
+        },
+      },
+      "Alternate tone",
+    ),
+    element(
+      "h3",
+      {
+        style: {
+          margin: 0,
+          color: "var(--workspace-text)",
+          fontSize: "1rem",
+          fontWeight: 700,
+        },
+      },
+      "CenterStyledPaneStyle",
+    ),
+    element(
+      "p",
+      {
+        style: {
+          margin: 0,
+          color: "var(--workspace-text-muted)",
+          fontSize: "0.82rem",
+          lineHeight: 1.5,
+        },
+      },
+      "Gold pane variant for stronger emphasis surfaces.",
+    ),
+  ),
+  element(
+    "div",
+    {
+      style: {
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "0.45rem",
+      },
+    },
+    badge("Primary emphasis", "gold"),
+    badge("Shared surface", "neutral"),
+  ),
+];
+
+export const modalFooter = element(
+  "div",
+  {
+    style: {
+      display: "flex",
+      justifyContent: "flex-end",
+      gap: "0.45rem",
+      width: "100%",
+    },
+  },
+  element(
+    "button",
+    {
+      type: "button",
+      style: {
+        borderRadius: "999px",
+        border: "1px solid rgba(148, 163, 184, 0.2)",
+        background: "rgba(15, 23, 42, 0.4)",
+        color: pageVars["--guide-text-soft"],
+        padding: "0.38rem 0.78rem",
+        cursor: "pointer",
+      },
+    },
+    "Cancel",
+  ),
+  element(
+    "button",
+    {
+      type: "button",
+      style: {
+        borderRadius: "999px",
+        border: "1px solid rgba(199, 125, 255, 0.32)",
+        background: "linear-gradient(180deg, rgba(199, 125, 255, 0.28), rgba(90, 24, 154, 0.56))",
+        color: pageVars["--guide-text"],
+        padding: "0.38rem 0.78rem",
+        cursor: "pointer",
+      },
+    },
+    "Continue",
+  ),
+);
+
+export const PreviewCard = ({
+  label,
+  path,
+  exportName,
+  props,
+  bindings,
+  height = 132,
+  layout = "intrinsic",
+  pane,
+  appearance,
+  wrap,
+}) => {
+  const iframeHref = buildPreviewHref({
+    path,
+    exportName,
+    props,
+    bindings,
+    layout,
+    pane,
+    appearance,
+    wrap,
+  });
+
+  return (
+    <div
+      data-docs-preview-card="1"
+      style={{
+        display: "grid",
+        gridTemplateRows: "auto minmax(0, 1fr)",
+        alignContent: "start",
+        gap: "0.28rem",
+        borderRadius: "0.72rem",
+        border: `1px solid ${pageVars["--guide-border"]}`,
+        background: pageVars["--guide-panel"],
+        height: "100%",
+        position: "relative",
+        padding: "0.42rem",
+      }}
+    >
+      <div
+        style={{
+          minWidth: 0,
+          minHeight: "0.78rem",
+          color: pageVars["--guide-text-subtle"],
+          fontSize: "0.63rem",
+          fontWeight: 650,
+          letterSpacing: "0.06em",
+          lineHeight: 1.15,
+          overflow: "hidden",
+          paddingRight: "min(8.5rem, 45%)",
+          textOverflow: "ellipsis",
+          textTransform: "uppercase",
+          whiteSpace: "nowrap",
+        }}
+      >
+        <span>{label}</span>
+      </div>
+      <div
+        style={{
+          borderRadius: "0.52rem",
+          border: `1px solid ${pageVars["--guide-border-strong"]}`,
+          background:
+            "radial-gradient(circle at top, rgba(157, 78, 221, 0.08), transparent 30%), rgba(7, 9, 12, 0.9)",
+          height: "100%",
+          minHeight: 0,
+          overflow: "hidden",
+        }}
+      >
+        <iframe
+          data-docs-live-preview-status-target="preview-card"
+          title={`${label} live preview`}
+          src={iframeHref}
+          loading="lazy"
+          style={{
+            display: "block",
+            width: "100%",
+            height: "100%",
+            border: 0,
+            background: "transparent",
+            minHeight: `${height}px`,
+          }}
+        />
+      </div>
+    </div>
+  );
+};
+
+export const GuideGrid = ({
+  minWidth = "17rem",
+  children,
+}) => (
+  <section style={{ display: "grid", gap: "0.45rem" }}>
+    <div
+      style={{
+        display: "grid",
+        alignItems: "stretch",
+        gap: "0.55rem",
+        gridTemplateColumns: `repeat(auto-fit, minmax(${minWidth}, 1fr))`,
+      }}
+    >
+      {children}
+    </div>
+  </section>
+);
+
+# Center Style Guide
+
+<DocumentType type="conceptual" />
+
+## Theme And Tokens
+
+The shared theme layer is part of the style guide even when the export is not a leaf preview component.
+
+- Brand palette helpers live in `modules/center/src/ui/core/brand/CenterBrandPaletteStyle`.
+- Workspace tokens and chrome importance helpers live in `modules/center/src/ui/core/theme/WorkspaceThemeStyle`.
+- Shared spacing and column inset tokens live in `modules/center/src/ui/core/theme/WorkspaceInsetsStyle`.
+
+Use those exports as the source of truth for palette, spacing, and column terminology before adding route-local color or inset variants.
+
+## Foundation
+
+Shared pane chrome and provider-backed controls rendered through the live Center UI module.
+
+<GuideGrid minWidth="19rem">
+    <PreviewCard
+      label="CenterStyledPaneStyle / purple"
+      source="modules/center/src/ui/core/brand/CenterStyledPaneStyle"
+      path="core/brand/CenterStyledPaneStyle"
+      layout="fill"
+      wrap="none"
+      height={210}
+      props={{
+        variant: "purple",
+        padding: "1rem",
+        gap: "0.85rem",
+        style: { minHeight: "100%" },
+        children: panePreviewChildren,
+      }}
+    />
+    <PreviewCard
+      label="CenterStyledPaneStyle / gold"
+      source="modules/center/src/ui/core/brand/CenterStyledPaneStyle"
+      path="core/brand/CenterStyledPaneStyle"
+      layout="fill"
+      wrap="none"
+      height={210}
+      props={{
+        variant: "gold",
+        padding: "1rem",
+        gap: "0.85rem",
+        style: { minHeight: "100%" },
+        children: goldPanePreviewChildren,
+      }}
+    />
+    <PreviewCard
+      label="WorkspaceDefaultUiControlsStyle"
+      source="modules/center/src/ui/core/settings/WorkspaceUiContextStyle"
+      path="core/settings/WorkspaceUiContextStyle"
+      exportName="WorkspaceDefaultUiControlsStyle"
+      height={132}
+      props={{ sizeAriaLabel: "Docs preview thumbnail size" }}
+    />
+  </GuideGrid>
+
+## Buttons And Tabs
+
+Action controls and segmented toggles rendered at intrinsic size instead of full-surface stretch.
+
+<GuideGrid>
+    <PreviewCard
+      label="WorkspaceButtonStyle / primary"
+      source="modules/center/src/ui/inputs/buttons/WorkspaceButtonStyle"
+      path="inputs/buttons/WorkspaceButtonStyle"
+      height={116}
+      props={{
+        appearance: "primary",
+        type: "button",
+        icon: symbol("+"),
+        children: "Primary action",
+      }}
+    />
+    <PreviewCard
+      label="WorkspaceButtonStyle / secondary"
+      source="modules/center/src/ui/inputs/buttons/WorkspaceButtonStyle"
+      path="inputs/buttons/WorkspaceButtonStyle"
+      pane="gold"
+      height={116}
+      props={{
+        appearance: "primary",
+        type: "button",
+        icon: symbol("G"),
+        children: "Gold action",
+      }}
+    />
+    <PreviewCard
+      label="WorkspaceButtonStyle / outline"
+      source="modules/center/src/ui/inputs/buttons/WorkspaceButtonStyle"
+      path="inputs/buttons/WorkspaceButtonStyle"
+      height={116}
+      props={{
+        appearance: "primaryOutline",
+        type: "button",
+        children: "Outline action",
+      }}
+    />
+    <PreviewCard
+      label="WorkspaceButtonStyle / chrome"
+      source="modules/center/src/ui/inputs/buttons/WorkspaceButtonStyle"
+      path="inputs/buttons/WorkspaceButtonStyle"
+      height={116}
+      props={{
+        appearance: "chrome",
+        type: "button",
+        icon: symbol("i"),
+        children: "Inspect",
+      }}
+    />
+    <PreviewCard
+      label="WorkspaceTabButtonGroupStyle"
+      source="modules/center/src/ui/inputs/buttons/WorkspaceTabButtonGroupStyle"
+      path="inputs/buttons/WorkspaceTabButtonGroupStyle"
+      height={124}
+      props={{
+        ariaLabel: "Workspace sections",
+        value: "summary",
+        items: [
+          { id: "summary", label: "Summary" },
+          { id: "details", label: "Details" },
+          { id: "history", label: "History" },
+        ],
+      }}
+      bindings={{ value: "onChange" }}
+    />
+    <PreviewCard
+      label="WorkspaceIconTabButtonGroupStyle"
+      source="modules/center/src/ui/inputs/buttons/WorkspaceTabButtonGroupStyle"
+      path="inputs/buttons/WorkspaceTabButtonGroupStyle"
+      exportName="WorkspaceIconTabButtonGroupStyle"
+      height={124}
+      props={{
+        ariaLabel: "Workspace tool toggles",
+        lastToggle: "layers",
+        items: [
+          { id: "layers", label: "Layers", title: "Layers", icon: symbol("L"), pressed: true },
+          { id: "graphs", label: "Graphs", title: "Graphs", icon: symbol("G"), pressed: false },
+          { id: "focus", label: "Focus", title: "Focus", icon: symbol("F"), pressed: true },
+        ],
+      }}
+      bindings={{ lastToggle: { event: "onToggle", source: "first-arg" } }}
+    />
+  </GuideGrid>
+
+## Fields
+
+Select and slider primitives using the same workspace provider context as the webapp.
+
+<GuideGrid>
+    <PreviewCard
+      label="CenterSelectStyle"
+      source="modules/center/src/ui/inputs/select/CenterSelectStyle"
+      path="inputs/select/CenterSelectStyle"
+      height={148}
+      props={{
+        label: "Density",
+        value: "balanced",
+        options: [
+          { value: "compact", label: "Compact" },
+          { value: "balanced", label: "Balanced" },
+          { value: "roomy", label: "Roomy" },
+        ],
+      }}
+      bindings={{ value: "onChange" }}
+    />
+    <PreviewCard
+      label="WorkspaceSliderStyle"
+      source="modules/center/src/ui/inputs/slider/WorkspaceSliderStyle"
+      path="inputs/slider/WorkspaceSliderStyle"
+      height={108}
+      props={{
+        min: 0.75,
+        max: 2.5,
+        value: 1.35,
+        step: 0.05,
+        "aria-label": "Docs preview slider",
+      }}
+      bindings={{ value: "onChange" }}
+    />
+    <PreviewCard
+      label="WorkspaceSliderStyle / canvas"
+      source="modules/center/src/ui/inputs/slider/WorkspaceSliderStyle"
+      path="inputs/slider/WorkspaceSliderStyle"
+      appearance="canvas"
+      height={108}
+      props={{
+        min: 0.75,
+        max: 2.5,
+        value: 1.05,
+        step: 0.05,
+        className: "workspace-slider--canvas",
+        "aria-label": "Canvas docs preview slider",
+      }}
+      bindings={{ value: "onChange" }}
+    />
+  </GuideGrid>
+
+## Feedback
+
+Loading and empty states with the shared workspace spacing and typography.
+
+<GuideGrid>
+    <PreviewCard
+      label="WorkspaceInlineLoadingStyle / inline"
+      source="modules/center/src/ui/feedback/loading/WorkspaceInlineLoadingStyle"
+      path="feedback/loading/WorkspaceInlineLoadingStyle"
+      height={118}
+      props={{
+        label: "Loading surface",
+        detail: "Live shared spinner",
+      }}
+    />
+    <PreviewCard
+      label="WorkspaceInlineLoadingStyle / stack"
+      source="modules/center/src/ui/feedback/loading/WorkspaceInlineLoadingStyle"
+      path="feedback/loading/WorkspaceInlineLoadingStyle"
+      height={168}
+      props={{
+        label: "Loading preview surface",
+        detail: "The component stays presentational.",
+        layout: "stack",
+        spinnerSizeRem: 1.1,
+        style: { minHeight: "8.5rem", justifyContent: "center" },
+      }}
+    />
+    <PreviewCard
+      label="WorkspaceSurfacePlaceholderStyle"
+      source="modules/center/src/ui/feedback/empty/WorkspaceSurfacePlaceholderStyle"
+      path="feedback/empty/WorkspaceSurfacePlaceholderStyle"
+      layout="fill"
+      height={220}
+      props={{
+        icon: symbol("[]"),
+        title: "Nothing selected",
+        description: "Use this surface when layout is ready but no active entity or view is selected yet.",
+      }}
+    />
+  </GuideGrid>
+
+## Identity
+
+Avatar variants and fallback treatments from the shared identity surface.
+
+<GuideGrid>
+    <PreviewCard
+      label="WorkspaceAvatarStyle / small"
+      source="modules/center/src/ui/identity/avatar/WorkspaceAvatarStyle"
+      path="identity/avatar/WorkspaceAvatarStyle"
+      height={104}
+      props={{ name: "Avery", size: "sm", title: "Avery" }}
+    />
+    <PreviewCard
+      label="WorkspaceAvatarStyle / medium"
+      source="modules/center/src/ui/identity/avatar/WorkspaceAvatarStyle"
+      path="identity/avatar/WorkspaceAvatarStyle"
+      height={104}
+      props={{ name: "Morgan", size: "md", color: "#D4AF37", title: "Morgan" }}
+    />
+    <PreviewCard
+      label="WorkspaceAvatarStyle / icon"
+      source="modules/center/src/ui/identity/avatar/WorkspaceAvatarStyle"
+      path="identity/avatar/WorkspaceAvatarStyle"
+      height={104}
+      props={{
+        name: "Jordan",
+        size: "lg",
+        icon: symbol("U"),
+        title: "Jordan",
+      }}
+    />
+  </GuideGrid>
+
+## Columns And Layout
+
+The shared language for page composition is:
+
+- `list` for collection navigation and selection
+- `content` for the primary reading, editing, or preview surface
+- `settings` for configuration, metadata, and support controls
+
+These previews use the live split and column primitives so the section can double as both a component catalog and a page-layout guide.
+
+<GuideGrid minWidth="20rem">
+    <PreviewCard
+      label="WorkspaceGridColumnStyle / left"
+      source="modules/center/src/ui/layout/split/WorkspaceGridColumnStyle"
+      path="layout/split/WorkspaceGridColumnStyle"
+      layout="fill"
+      height={200}
+      props={{
+        side: "left",
+        label: "Inspector",
+        expanded: false,
+      }}
+      bindings={{ expanded: { event: "onExpand", value: true } }}
+    />
+    <PreviewCard
+      label="WorkspaceGridColumnStyle / right"
+      source="modules/center/src/ui/layout/split/WorkspaceGridColumnStyle"
+      path="layout/split/WorkspaceGridColumnStyle"
+      layout="fill"
+      height={200}
+      props={{
+        side: "right",
+        label: "Details",
+        expanded: false,
+      }}
+      bindings={{ expanded: { event: "onExpand", value: true } }}
+    />
+    <PreviewCard
+      label="WorkspaceColumnSplitStyle"
+      source="modules/center/src/ui/layout/split/WorkspaceColumnSplitStyle"
+      path="layout/split/WorkspaceColumnSplitStyle"
+      layout="fill"
+      height={292}
+      props={{
+        sizes: [34, 66],
+        minSizesPx: [140, 180],
+        contentPanel: "right",
+        style: { height: "100%" },
+        leftPanel: samplePanel("List", "Collection", "Single-row collection context for the supporting column."),
+        rightPanel: samplePanel("Content", "Detail surface", "Primary workspace surface for the selected item."),
+      }}
+      bindings={{ sizes: "onSizesChange" }}
+    />
+    <PreviewCard
+      label="WorkspacePersistedColumnSplitStyle"
+      source="modules/center/src/ui/layout/split/WorkspacePersistedColumnSplitStyle"
+      path="layout/split/WorkspacePersistedColumnSplitStyle"
+      layout="fill"
+      height={292}
+      props={{
+        initialSizes: [30, 70],
+        minWidths: [160, 220],
+        contentPanel: "right",
+        leftPanel: samplePanel("List", "Reusable left panel", "Shared split column with internal local state."),
+        rightPanel: samplePanel("Content", "Reusable right panel", "Detail-side panel with shared padding and gap behavior."),
+        rightEmpty: samplePanel("Empty", "No right panel", "Fallback content when no detail surface is active."),
+      }}
+    />
+    <PreviewCard
+      label="WorkspaceMasterDetailSplitStyle"
+      source="modules/center/src/ui/layout/split/WorkspaceMasterDetailSplitStyle"
+      path="layout/split/WorkspaceMasterDetailSplitStyle"
+      layout="fill"
+      height={292}
+      props={{
+        initialSizes: [28, 72],
+        minWidths: [160, 220],
+        leftPanel: samplePanel("Master", "Master list", "Supporting collection column using the shared split defaults."),
+        rightPanel: samplePanel("Detail", "Detail panel", "Primary content column designated by the master/detail wrapper."),
+        rightEmpty: samplePanel("Empty", "No detail selected", "Fallback detail surface."),
+      }}
+    />
+  </GuideGrid>
+
+## Workspace Columns
+
+These previews render the reusable app-level column primitives that the workspace routes actually compose, not just the lower-level split and pane styles.
+
+<GuideGrid minWidth="20rem">
+    <PreviewCard
+      label="WorkspaceColumnHeader"
+      source="apps/vite/src/center/workspace/WorkspaceUiPrimitives"
+      path="workspace/WorkspaceColumnHeaderPreview"
+      layout="fill"
+      height={170}
+    />
+    <PreviewCard
+      label="WorkspaceColumnTabHeader"
+      source="apps/vite/src/center/workspace/WorkspaceUiPrimitives"
+      path="workspace/WorkspaceColumnTabHeaderPreview"
+      layout="fill"
+      height={170}
+    />
+    <PreviewCard
+      label="WorkspaceColumnEmptyState"
+      source="apps/vite/src/center/workspace/WorkspaceUiPrimitives"
+      path="workspace/WorkspaceColumnEmptyStatePreview"
+      layout="fill"
+      height={228}
+    />
+    <PreviewCard
+      label="WorkspaceColumnContextRows"
+      source="apps/vite/src/center/workspace/WorkspaceUiPrimitives"
+      path="workspace/WorkspaceColumnContextRowsPreview"
+      layout="fill"
+      height={188}
+    />
+    <div style={{ gridColumn: "1 / -1" }}>
+      <PreviewCard
+        label="WorkspaceListDetailView"
+        source="apps/vite/src/center/workspace/WorkspaceListDetailView"
+        path="workspace/WorkspaceListDetailViewPreview"
+        layout="fill"
+        height={360}
+      />
+    </div>
+    <PreviewCard
+      label="WorkspaceGridColumn"
+      source="apps/vite/src/center/workspace/WorkspaceUiPrimitives"
+      path="workspace/WorkspaceGridColumnPreview"
+      layout="fill"
+      height={250}
+    />
+  </GuideGrid>
+
+## Lists
+
+Single-row list items, section headers, and list/detail columns should match the real workspace list surfaces rather than isolated button styles.
+
+<GuideGrid minWidth="20rem">
+    <PreviewCard
+      label="WorkspaceListItem / documentListItem"
+      source="apps/vite/src/center/workspace/WorkspaceUiPrimitives"
+      path="workspace/WorkspaceListItemPreview"
+      layout="fill"
+      height={206}
+    />
+    <PreviewCard
+      label="WorkspaceListView + section headers"
+      source="apps/vite/src/center/workspace/WorkspaceUiPrimitives"
+      path="workspace/WorkspaceListColumnPreview"
+      layout="fill"
+      height={320}
+    />
+    <PreviewCard
+      label="WorkspaceListEmptyState + WorkspaceListLoadingState"
+      source="apps/vite/src/center/workspace/WorkspaceUiPrimitives"
+      path="workspace/WorkspaceListStatesPreview"
+      layout="fill"
+      height={286}
+    />
+  </GuideGrid>
+
+## Document Shells
+
+The documents workspace uses a second layer of reusable app-level primitives for docked content and inspectors. These previews show the real column chrome rather than fake cards.
+
+<GuideGrid minWidth="20rem">
+    <PreviewCard
+      label="DocumentColumnHost + DocumentView"
+      source="apps/vite/src/center/workspace/WorkspaceUiPrimitives"
+      path="workspace/WorkspaceDocumentColumnPreview"
+      layout="fill"
+      height={298}
+    />
+    <PreviewCard
+      label="DocumentInspectorColumnSection stack"
+      source="apps/vite/src/center/workspace/WorkspaceUiPrimitives"
+      path="workspace/WorkspaceDocumentInspectorPreview"
+      layout="fill"
+      height={320}
+    />
+  </GuideGrid>
+
+## Chats
+
+Conversation previews need the real transcript surfaces used in the app: event cards, mixed participant messages, and the transcript background they sit on.
+
+<GuideGrid minWidth="20rem">
+    <PreviewCard
+      label="WorkspaceChatEvent"
+      source="apps/vite/src/center/workspace/CenterWorkspaceAgents"
+      path="workspace/WorkspaceChatEventPreview"
+      layout="fill"
+      height={220}
+    />
+    <PreviewCard
+      label="ConversationMessage stack"
+      source="apps/vite/src/center/workspace/CenterWorkspaceAgents"
+      path="workspace/WorkspaceConversationMessagesPreview"
+      layout="fill"
+      height={368}
+    />
+  </GuideGrid>
+
+## Dialogs And Overlays
+
+Dialog shell with the shared overlay, focus, and footer slots used in Center.
+
+<GuideGrid minWidth="22rem">
+    <PreviewCard
+      label="WorkspaceModalDialogStyle"
+      source="modules/center/src/ui/overlay/dialog/WorkspaceModalDialogStyle"
+      path="overlay/dialog/WorkspaceModalDialogStyle"
+      layout="fill"
+      height={320}
+      wrap="none"
+      props={{
+        open: true,
+        dialogStillOpen: true,
+        ariaLabel: "Workspace dialog preview",
+        title: "Dialog shell",
+        description: "Overlay click and Escape route through the shared modal close path.",
+        children: samplePanel("Body", "Generic dialog body", "The dialog surface stays reusable and does not couple itself to route-specific data."),
+        footer: modalFooter,
+      }}
+      bindings={{ open: { event: "onClose", value: true } }}
+    />
+  </GuideGrid>

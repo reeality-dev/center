@@ -1,0 +1,81 @@
+# Forms
+
+<DocumentType type="conceptual" />
+
+Forms are documents.
+
+A form document is a normal workspace document with `form` metadata. The metadata contains JSON Schema used by the app to render fields when the document is viewed.
+
+Use [`Entities And Sources`](/center/entity-source-model) for the shared entity reference and source conventions. A submitted response should include the source form through `sources`.
+
+## Contract
+
+Use a form document when the user needs repeatable structured input.
+
+The form document stores:
+
+- normal document fields such as title, body, tags, todos, and attachments
+- `form.schema`, a JSON Schema object used to render the form
+- optional `form.submitTitleTemplate`
+- optional `form.submitTags`
+
+Submitting a form creates a normal document.
+
+The response document stores:
+
+- normal text content generated from the submitted values
+- normal document tags, usually `form-response`
+- `formSubmission.formDocumentId`
+- `formSubmission.formDocumentRevisionId`
+- `formSubmission.submittedAt`
+- `formSubmission.rawJson`
+
+The response can be edited, linked, searched, attached to, and displayed like any other document.
+
+## API
+
+Create a form document with the form action or REST endpoint:
+
+```ts
+center.workspace.documents.forms.create
+POST /api/center/workspace/documents/forms
+```
+
+Submit a form with:
+
+```ts
+center.workspace.documents.forms.submit
+POST /api/center/workspace/documents/forms/:formDocumentId/submissions
+```
+
+Actions are the preferred frontend path. REST exists for external tools and browser-adjacent integrations.
+
+## UI Behavior
+
+When a form document is open, the document view must render the form panel from `form.schema`.
+
+The form still appears in the documents browser, but its opened document body is the fillable form rather than the standard rich text editor.
+
+Form and response metadata should appear in a dedicated contextual metadata toolbar below the document header. Treat it like a user-friendly frontmatter surface, but do not expose it as raw frontmatter.
+
+The metadata toolbar should show useful context such as:
+
+- form document status
+- field and required-field counts
+- response tags
+- source form link for response documents
+- submitted-at time for response documents
+- captured value count for response documents
+
+The JSON Schema editor is metadata editing, not response editing. A submitted response must always become a separate normal document linked back through `formSubmission`.
+
+## Agent Behavior
+
+Agents creating forms should:
+
+- create or update a form document
+- keep the schema small and understandable
+- use field names that produce readable response JSON
+- link resulting Visual Lab or document outputs back to the form document when relevant
+
+The source of truth remains workspace documents.

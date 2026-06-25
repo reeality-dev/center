@@ -1,0 +1,45 @@
+# Schedules
+
+<DocumentType type="conceptual" />
+
+Schedules are reusable Center workspace entities.
+
+Use a schedule when the durable thing is a recurrence rule, reminder cadence, or timed launch contract that other workspace surfaces can point at.
+
+## Contract
+
+A schedule has:
+
+- a canonical entity reference: `center.schedule`
+- a stable entity id
+- the original natural-language prompt
+- a schematized schedule spec
+- timezone, next-run, last-triggered, enabled, and parse-state fields
+- optional participant targeting for the chat it starts
+
+The schedule spec is versioned. Version 1 supports interval, daily, and weekly rules.
+
+## Natural language
+
+The natural-language prompt is input, not the schedule itself.
+
+Schedule creation should convert the prompt into the versioned schedule spec, persist both, and run future behavior from the spec. The prompt stays for human review and future re-parsing.
+
+## Current storage
+
+The current workspace document surface can create a schedule by tagging a document with `schedule`. That tag is the authoring affordance; the durable reusable object is the `center.schedule` entity attached to the document.
+
+This lets document reminders, assistant launches, widgets, queries, and future surfaces reference the same schedule contract without inventing their own schedule parser or recurrence shape.
+
+When a schedule starts a chat, that launch should carry a trigger source whose entity is the `center.schedule`. Use [`Entities And Sources`](/center/entity-source-model) for the shared source and chain-of-command model.
+
+## Relationships
+
+Schedules relate to:
+
+- documents when a schedule is attached to document-shaped work
+- chats started by a due schedule
+- notifications created for schedule triggers
+- future workspace entities that need the same recurrence contract
+
+Use [`Entities And Sources`](/center/entity-source-model) for the shared entity-reference model.

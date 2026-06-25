@@ -1,0 +1,42 @@
+{
+  "dependencies": {
+    "@fal-ai/client": "^1.10.1",
+    "@higgsfield/cli": "^0.1.34"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.55.0",
+    "@types/node": "18.19.130",
+    "tsx": "^4.19.2",
+    "typescript": "5.8.3"
+  },
+  "name": "center",
+  "packageManager": "pnpm@10.33.0+sha512.10568bb4a6afb58c9eb3630da90cc9516417abebd3fabbe6739f0ae795728da1491e9db5a544c76ad8eb7570f5c4bb3d6c637b2cb41bfdcdb47fa823c8649319",
+  "pnpm": {
+    "ignoredBuiltDependencies": [
+      "leveldown",
+      "protobufjs",
+      "sharp"
+    ],
+    "onlyBuiltDependencies": [
+      "@clerk/shared",
+      "@higgsfield/cli",
+      "electron",
+      "electron-winstaller",
+      "esbuild"
+    ],
+    "overrides": {
+      "esbuild": "0.21.5",
+      "express": "4.22.1",
+      "nanoid": "3.3.8",
+      "zod": "4.3.6"
+    }
+  },
+  "private": true,
+  "resolutions": {
+    "esbuild": "0.21.5",
+    "express": "4.22.1",
+    "nanoid": "3.3.8",
+    "zod": "4.3.6"
+  },
+  "type": "module"
+}

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="title" content="Center" />
+    <meta name="description" content="I have arrived. There is no time." />
+    <meta name="theme-color" content="#f3eee7" />
+    <meta name="application-name" content="Center" />
+    <meta name="apple-mobile-web-app-title" content="Center" />
+    <link rel="canonical" href="https://reeality.world/" />
+    <link rel="icon" type="image/png" href="%BASE_URL%brand/center-logo.png" />
+    <link rel="apple-touch-icon" href="%BASE_URL%brand/center-logo.png" />
+    <script>
+      window.$RefreshReg$ = window.$RefreshReg$ || (() => {});
+      window.$RefreshSig$ = window.$RefreshSig$ || (() => (type) => type);
+      window.__vite_plugin_react_preamble_installed__ =
+        window.__vite_plugin_react_preamble_installed__ || true;
+    </script>
+    <script>
+      window.global = window.global || window;
+      window.process = window.process || { env: {} };
+      (() => {
+        const lockStorageKey = "center.dev.hmrLock";
+        const blockedUpdatesWaitingStorageKey = "center.dev.hmrBlockedUpdatesWaiting";
+        const noticeIntervalMs = 2000;
+        const initialLoadGraceMs = 10000;
+        let lastNoticeAt = 0;
+        const markFreshPageLoad = () => {
+          window.__centerHmrLockPageLoadedAt = Date.now();
+          try {
+            window.localStorage?.removeItem(blockedUpdatesWaitingStorageKey);
+          } catch {}
+        };
+        markFreshPageLoad();
+        window.addEventListener("pageshow", markFreshPageLoad, { once: true });
+        window.addEventListener("load", markFreshPageLoad, { once: true });
+
+        const isLocked = () => {
+          try {
+            return window.localStorage?.getItem(lockStorageKey) === "1";
+          } catch {
+            return false;
+          }
+        };
+
+        const isInInitialLoadGracePeriod = () =>
+          Date.now() - window.__centerHmrLockPageLoadedAt < initialLoadGraceMs;
+
+        const isLockActive = () => isLocked() && !isInInitialLoadGracePeriod();
+
+        const notice = (message) => {
+          const now = Date.now();
+          if (now - lastNoticeAt < noticeIntervalMs) return;
+          lastNoticeAt = now;
+          console.warn(
+            `[center] ${message} If you're an agent, tell the human that the UI may be intentionally stale while the HMR lock is enabled.`,
+          );
+        };
+
+        const shouldBlockViteHmrPayload = (data) => {
+          if (!isLockActive() || typeof data !== "string") return false;
+          let payload;
+          try {
+            payload = JSON.parse(data);
+          } catch {
+            return false;
+          }
+          if (payload?.type === "update") {
+            notice("Blocked a Vite hot update.");
+            return true;
+          }
+          if (payload?.type === "full-reload") {
+            notice("Blocked a Vite full reload.");
+            return true;
+          }
+          if (payload?.type === "custom" && payload?.event === "vite:ws:disconnect") {
+            notice("Blocked a Vite reconnect reload.");
+            return true;
+          }
+          return false;
+        };
+
+        const shouldBlockReloadTimer = (handler) => {
+          if (!isLockActive() || typeof handler !== "function") return false;
+          const source = Function.prototype.toString.call(handler);
+          if (!source.includes("location.reload")) return false;
+          notice("Blocked a deferred Vite reload.");
+          return true;
+        };
+
+        const NativeWebSocket = window.WebSocket;
+        if (typeof NativeWebSocket === "function" && !window.__centerHmrPreflightInstalled) {
+          const listenerMap = new WeakMap();
+          const isViteHmrSocket = (socket) => socket?.__centerViteHmrSocket === true;
+          const shouldBlockViteHmrEvent = (socket, type, event) => {
+            if (!isViteHmrSocket(socket)) return false;
+            if (type === "message") return shouldBlockViteHmrPayload(event?.data);
+            if (type === "close" && isLockActive()) {
+              notice("Blocked a Vite reconnect reload.");
+              return true;
+            }
+            return false;
+          };
+          const wrapListener = (socket, type, listener) => {
+            if (typeof listener !== "function" && (typeof listener !== "object" || listener == null)) {
+              return listener;
+            }
+            let wrappersForSocket = listenerMap.get(socket);
+            if (!wrappersForSocket) {
+              wrappersForSocket = new WeakMap();
+              listenerMap.set(socket, wrappersForSocket);
+            }
+            const existing = wrappersForSocket.get(listener);
+            if (existing) return existing;
+            const wrapped = function centerHmrMessageListener(event) {
+              if (shouldBlockViteHmrEvent(socket, type, event)) return;
+              if (typeof listener === "function") {
+                return listener.call(this, event);
+              }
+              return listener.handleEvent(event);
+            };
+            wrappersForSocket.set(listener, wrapped);
+            return wrapped;
+          };
+
+          window.WebSocket = new Proxy(NativeWebSocket, {
+            construct(target, args, newTarget) {
+              const socket = Reflect.construct(target, args, newTarget);
+              const protocol = args[1];
+              socket.__centerViteHmrSocket =
+                protocol === "vite-hmr" || (Array.isArray(protocol) && protocol.includes("vite-hmr"));
+              return socket;
+            },
+            apply(target, thisArg, args) {
+              return Reflect.apply(target, thisArg, args);
+            },
+          });
+          window.WebSocket.prototype = NativeWebSocket.prototype;
+
+          const nativeAddEventListener = NativeWebSocket.prototype.addEventListener;
+          const nativeRemoveEventListener = NativeWebSocket.prototype.removeEventListener;
+          NativeWebSocket.prototype.addEventListener = function centerHmrAddEventListener(type, listener, options) {
+            return nativeAddEventListener.call(
+              this,
+              type,
+              type === "message" || type === "close" ? wrapListener(this, type, listener) : listener,
+              options,
+            );
+          };
+          NativeWebSocket.prototype.removeEventListener = function centerHmrRemoveEventListener(
+            type,
+            listener,
+            options,
+          ) {
+            return nativeRemoveEventListener.call(
+              this,
+              type,
+              type === "message" || type === "close" ? wrapListener(this, type, listener) : listener,
+              options,
+            );
+          };
+
+          const nativeSetTimeout = window.setTimeout;
+          window.setTimeout = function centerHmrSetTimeout(handler, timeout, ...args) {
+            if (shouldBlockReloadTimer(handler)) return 0;
+            return nativeSetTimeout.call(this, handler, timeout, ...args);
+          };
+
+          window.__centerHmrPreflightInstalled = true;
+        }
+      })();
+    </script>
+    <title>Center</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="%BASE_URL%src/main.tsx"></script>
+  </body>
+</html>

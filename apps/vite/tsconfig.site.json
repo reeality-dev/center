@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["src/*"],
+      "@app-entry": ["src/site/appEntry.tsx"],
+      "@center/*": [".cgs/@center/*"]
+    }
+  },
+  "include": ["src/main.tsx", "src/site/**/*", "src/vite-env.d.ts"]
+}

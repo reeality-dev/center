@@ -1,0 +1,136 @@
+# Widgets
+
+<DocumentType type="conceptual" />
+
+Center widgets are reusable UI components that can render across the workspace.
+
+Use “Center widget” as the product term for reusable workspace UI. That includes built-in charts, built-in entity cards, and custom widgets.
+
+When a widget represents an existing workspace entity rather than only arbitrary props, keep a clear entity boundary and render it as an entity-backed surface.
+
+## Widget types
+
+Center should treat these as one family:
+
+- built-in widgets such as charts, metrics, and entity cards
+- custom widgets authored for a workspace
+- widget views, which save where and how a widget should appear
+- widget cache entries, which store generated props for a specific scope
+
+## Storage model
+
+The widget system is split between fixed source-defined capabilities and workspace-owned protected filesystem state.
+
+Built-in widgets and built-in entity cards are defined in source code. Chart and metric templates are fixed built-ins exposed by the widget library, and the default entity cards used by `render_entities` are source-defined renderers for durable entities such as documents, files, queries, chats, requests, and widgets. They are available to every workspace without creating database rows.
+
+Workspace-created widget library state lives in the protected workspace filesystem on the workspace VM/data-disk path. User-created widget templates, widget views, generated prop cache entries, and dashboards are stored in the encrypted `protected/widget-library/state.json` workspace state file. Built-in templates are merged into read responses and filtered out before persistence, so `builtin-*` templates remain source-defined rather than duplicated into each workspace state file.
+
+Generated props are protected workspace state, not component code. A widget cache entry stores the generated JSON props, scope key, prompt/input hashes, date range, status, errors, and query result references for one bounded generation.
+
+Custom component source currently lives in the bounded generated-widget source tree, not in Mongo or R2. When a custom widget needs a new React component, the supported write path is `apps/vite/src/center/workspace/generated-widgets/<component-name>/index.tsx`, loaded by the generated widget registry and rendered through `<UserComponent name="..." />`. The matching template, view, cache entries, and dashboard usage still belong in the encrypted workspace widget-library state.
+
+Do not describe custom widget code as database-stored until the implementation moves executable component source into a datastore-backed loader. The current durable workspace-state contract is the widget library metadata and generated JSON props; the current code contract is the generated-widget filesystem boundary.
+
+## Widget templates
+
+A reusable widget template should define:
+
+- a stable name
+- a display name
+- a short description
+- a props contract
+- safe default props
+- example props for previewing
+
+## Built-in widgets
+
+Built-in widgets are still widgets.
+
+That includes:
+
+- chart and metric widgets
+- entity widgets that render documents, queries, files, chats, and other workspace entities
+
+Entity widgets are not a separate product concept. They are built-in widgets with entity-aware behavior.
+
+## Widget views and generated props
+
+A widget view stores the target surface, chosen widget, prompt or instruction, size, and status.
+
+A cache entry stores the generated props for one view and one input scope, such as a day, date range, or dashboard slot.
+
+Queries can provide reusable input data, but they are optional. A widget can be driven directly from a prompt when that is simpler. Use [`Queries`](/center/queries) when the reusable data layer is the real asset.
+
+## Query-backed widgets
+
+For quick experiments, a widget agent can make small API reads and generate props directly.
+
+For recurring data, durable dashboard stats, trends, tables, charts, or correlation requests, the widget should use saved Queries as its data layer. The top-level widget agent should own the visible result: the component choice, props contract, placement, and final prop mapping. Query creation should be delegated to one or more query subagents when subagents are available.
+
+Widget agents use `center_action` for Center API calls, including durable Query work. Write query code through `center.workspace.queries.upsert`, then execute it through `center.workspace.queries.run` with the widget date range and dashboard/widget scope key.
+
+A query subagent owns one bounded data slice. For example, a sleep-correlation dashboard might use separate query subagents for:
+
+- sleep duration and sleep quality by day
+- food, caffeine, alcohol, and meal timing by day
+- medication and supplement dose/timing by day
+- activity, stress, symptoms, or freeform notes by day
+
+Each query subagent should create or update a durable Query, run it with the widget's intended date range input, inspect the output, repair any query bugs, and return the query id plus a short result summary. Empty output is allowed only when it is intentional and distinguishable from failure.
+
+The widget agent can then join query outputs into props. For correlation views, join by date, preserve source notes in metadata, and show possible relationships without claiming causality.
+
+Queries may depend on other query results. For multi-slice work, prefer narrow child queries plus a parent query that combines them. The parent query should declare the child query ids it depends on, run those children or read their latest valid results, then return the joined JSON needed for the widget. This keeps each extraction query reusable while giving the widget one combined data result to validate and map into props.
+
+## Widget contracts
+
+The default widget input is the active dashboard or surface date range:
+
+```ts
+type WidgetInput = {
+  dateRange: {
+    startIso: string;
+    endIso: string;
+  };
+};
+```
+
+Agents may add more input fields when the surrounding UI actually supplies them. The selected component's `propsSchema` is the component input props contract. Generated props are the JSON value passed into the component, and they must validate against that schema before they are cached or rendered.
+
+Custom component code is currently React source under the bounded generated-widget folder and registered through `UserComponent`, not executable query code stored in the model. Keep the component name aligned with the protected widget template `name`, and keep all component props JSON-serializable so generated cache entries can be stored safely.
+
+## Prop validation and repair
+
+Prompt-only dashboard creation starts with only a user prompt. The widget agent is responsible for:
+
+- choosing an existing component or creating a registered custom component
+- reading the selected component's `propsSchema`
+- creating or reusing any relevant queries
+- running the query chain and inspecting the query output
+- generating props for the selected component
+- validating those props against `propsSchema`
+- repairing schema errors before finishing
+
+The agent should not call its finish tool with props that have not passed validation. If validation fails, the agent should receive the validation errors, revise either the props or the query mapping, and validate again. If it cannot produce valid props after repair attempts, it should bail with a structured error instead of inventing props or silently returning an invalid widget.
+
+The structured bail result should preserve:
+
+- the selected component name
+- the query ids and result ids used
+- the invalid props candidate when safe to show
+- validation errors
+- the smallest concrete blocker
+
+Renderer failures are a separate safety boundary. Every widget render surface should wrap `<UserComponent />` with a widget error boundary so a bad component or unexpected prop shape breaks only that widget slot. The error boundary should show a compact error state and link to the related widget view, cache entry, and chat where available.
+
+## Surfaces
+
+`/workspace/widgets` is the management surface for the widget library.
+
+Timeline cells, dashboards, documents, research outputs, and other workspace surfaces can all reuse widgets. If a widget renders a durable workspace entity, it should also expose an entity boundary.
+
+## Dashboard and timeline use
+
+Dashboard stats and timeline cells should use the same widget system as the rest of the workspace.
+
+For charts or metrics, prefer built-in widgets before adding a new custom widget. For entity rendering, prefer the built-in entity widgets used by `render_entities`.

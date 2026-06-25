@@ -1,0 +1,164 @@
+export const centerPreviewHostBase = "/center.webapp/_internal/ui/center";
+
+export const buildPreviewHref = ({
+  path,
+  pane = "purple",
+  layout = "fill",
+  wrap = "pane",
+  placementPath,
+}) => {
+  const searchParams = new URLSearchParams();
+  searchParams.set("embed", "1");
+  if (layout !== "intrinsic") {
+    searchParams.set("layout", layout);
+  }
+  if (pane !== "purple") {
+    searchParams.set("pane", pane);
+  }
+  if (wrap !== "pane") {
+    searchParams.set("wrap", wrap);
+  }
+  if (placementPath) {
+    searchParams.set("placementPath", placementPath);
+  }
+  return `${centerPreviewHostBase}/${path}?${searchParams.toString()}`;
+};
+
+export const PreviewGrid = ({ minWidth = "18rem", gap = "0.7rem", children }) => (
+  <section style={{ display: "grid", gap }}>
+    <div
+      style={{
+        display: "grid",
+        alignItems: "stretch",
+        gap,
+        gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${minWidth}), 1fr))`,
+      }}
+    >
+      {children}
+    </div>
+  </section>
+);
+
+export const PreviewCard = ({
+  label,
+  path,
+  pane = "purple",
+  layout = "fill",
+  wrap = "pane",
+  placementPath,
+  height = 320,
+}) => (
+  <div
+    data-docs-preview-card="1"
+    style={{
+      display: "grid",
+      gridTemplateRows: "auto minmax(0, 1fr)",
+      gap: "0.28rem",
+      borderRadius: "0.72rem",
+      border: "1px solid rgba(148, 163, 184, 0.16)",
+      background: "rgba(15, 15, 17, 0.94)",
+      padding: "0.42rem",
+    }}
+  >
+    <div
+      style={{
+        minWidth: 0,
+        color: "#64748b",
+        fontSize: "0.63rem",
+        fontWeight: 650,
+        letterSpacing: "0.06em",
+        lineHeight: 1.15,
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        textTransform: "uppercase",
+        whiteSpace: "nowrap",
+      }}
+    >
+      <span>{label}</span>
+    </div>
+    <div
+      style={{
+        borderRadius: "0.52rem",
+        border: "1px solid rgba(148, 163, 184, 0.22)",
+        background:
+          "radial-gradient(circle at top, rgba(157, 78, 221, 0.08), transparent 30%), rgba(7, 9, 12, 0.9)",
+        overflow: "hidden",
+      }}
+    >
+      <iframe
+        data-docs-live-preview-status-target="preview-card"
+        title={`${label} live preview`}
+        src={buildPreviewHref({ path, pane, layout, wrap, placementPath })}
+        loading="lazy"
+        style={{
+          display: "block",
+          width: "100%",
+          height: "100%",
+          minHeight: `${height}px`,
+          border: 0,
+          background: "transparent",
+        }}
+      />
+    </div>
+  </div>
+);
+
+# Center User Guide
+
+<DocumentType type="guide" />
+
+Use this guide to get started with the four public areas of Center: Home, Friends, Documents, and Chats.
+
+## Start With Access
+
+If this is your first time in the workspace, start by opening the workspace and completing any access prompts. After the workspace opens, use the page that matches the job you are trying to do.
+
+## Choose The Page You Need
+
+| Page | Open it when you want to… |
+| --- | --- |
+| Home | capture a rough note before it becomes a full document |
+| Friends | review requests, see who has access, or add collaborators |
+| [Documents](/center/document-model) | create durable work, keep writing, or review a safe copy |
+| [Chats](/center/user-guide-collaboration-and-handoffs) | ask for help, make a request, or continue a conversation |
+
+## See The Four Public Areas
+
+<PreviewGrid minWidth="18rem" gap="0.7rem">
+  <PreviewCard
+    placementPath="docs.center.user-guide-overview.preview.home-v2"
+    label="Home"
+    path="workspace/WorkspaceHomeQuickNotePreview"
+    pane="gold"
+    layout="fill"
+    height={360}
+  />
+  <PreviewCard
+    placementPath="docs.center.user-guide-overview.preview.friends-v2"
+    label="Friends"
+    path="workspace/WorkspaceFriendsOverviewPreview"
+    layout="fill"
+    height={520}
+  />
+  <PreviewCard
+    placementPath="docs.center.user-guide-overview.preview.documents-v2"
+    label="Documents"
+    path="workspace/WorkspaceDocumentsOverviewPreview"
+    layout="fill"
+    height={390}
+  />
+  <PreviewCard
+    placementPath="docs.center.user-guide-overview.preview.chats-v3"
+    label="Chats"
+    path="workspace/WorkspaceChatsOverviewPreview"
+    layout="fill"
+    height={420}
+  />
+</PreviewGrid>
+
+## Move Through Center In This Order
+
+1. Complete the workspace access prompts if the workspace is locked.
+2. Use Home for anything rough or temporary.
+3. Move the work into [Documents](/center/document-model) when it is worth keeping.
+4. Use Friends and [Chats](/center/user-guide-collaboration-and-handoffs) when the work needs other people or helpers.

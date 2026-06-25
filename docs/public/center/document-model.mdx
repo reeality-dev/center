@@ -1,0 +1,57 @@
+# Documents
+
+<DocumentType type="conceptual" />
+
+Documents are one kind of durable workspace entity in Center.
+
+Use a document when the thing you want to keep is mainly written material: a note, report, brief, source trail, form, model definition, or form response.
+
+Not everything in Center is a document. [`Queries`](/center/queries), [`Schedules`](/center/schedules), [`Widgets`](/center/widgets), chats, files, and Visual Lab surfaces are separate workspace entities. Use [`Entities And Sources`](/center/entity-source-model) for the shared entity reference and source guidance.
+
+## Document types
+
+The current document-shaped paths are:
+
+- standard documents for normal notes and written output
+- form documents for repeatable structured input
+- model documents for per-document extraction or parsing rules
+- form response documents created from form submissions
+
+Each document type can render differently, but it is still part of the documents surface.
+
+## Forms
+
+Forms are documents, not a separate storage system. Opening a form document renders the form. Submitting it creates a response document.
+
+Use [`Forms`](/center/forms) for the form contract.
+
+## Model documents and queries
+
+Model documents and queries solve different problems.
+
+- A model document describes how to extract structure from one document.
+- A query is a separate workspace entity that reads across documents, files, model outputs, widgets, or prior query results and returns reusable JSON.
+
+Use [`Queries`](/center/queries) when the job is a reusable data layer rather than one document extraction.
+
+## Schedules
+
+A document can expose a schedule, but the schedule is a `center.schedule` entity with its own prompt, parsed spec, timezone, participant, and trigger metadata.
+
+Use [`Schedules`](/center/schedules) when describing recurrence behavior instead of treating schedule parsing as document-only behavior.
+
+## Durable outputs
+
+Use documents for durable written outputs.
+
+Use Visual Lab when the durable output should be visual or interactive instead of document-shaped.
+
+When a document is created from something else, keep that origin in `sources`. Use [`Entities And Sources`](/center/entity-source-model) for the shared source model.
+
+## Revision safety
+
+Document edits are intent-level mutations. Create documents with the create action, update a single document with the patch action, and move to an existing revision with the revision restore action.
+
+Whole-document-collection replacement is reserved for maintenance flows. Normal UI code should not persist a local document array as the canonical workspace document head. Omitted documents are preserved by default, and destructive replacement requires the current head commit id.
+
+Document pane layout is separate from document content. Closing, moving, splitting, or resizing document panes should persist through the layout-only document mutation and must not create document revisions.

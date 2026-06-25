@@ -1,0 +1,5 @@
+packages:
+  - .
+
+blockExoticSubdeps: true
+minimumReleaseAge: 7920 # Just under 6 days (in minutes) helps mitigate supply chain attacks

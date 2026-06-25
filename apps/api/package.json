@@ -1,0 +1,16 @@
+{
+  "dependencies": {
+    "@legendapp/state": "2.1.15",
+    "date-fns": "3.3.1",
+    "flatted": "3.3.1",
+    "nanoid": "3.3.8",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-icons": "5.5.0",
+    "react-query": "3.39.3",
+    "zod": "4.3.6"
+  },
+  "name": "openclaw-api",
+  "private": true,
+  "type": "module"
+}

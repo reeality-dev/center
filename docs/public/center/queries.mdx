@@ -1,0 +1,300 @@
+# Queries
+
+<DocumentType type="conceptual" />
+
+Queries are reusable data tools for agents.
+
+They let an agent turn workspace material into structured JSON once, inspect the result, cache it, and reuse it later. A query is not the UI, and it is not a kind of document. Widgets, dashboards, timeline cells, documents, and other surfaces can use query output when reusable data would help.
+
+Use [`Entities And Sources`](/center/entity-source-model) for the shared entity and source conventions.
+
+## Product Shape
+
+A query is a saved workspace entity managed at `/workspace/queries`.
+
+From the user's perspective, it should feel like:
+
+- title
+- short description
+- result preview
+- cache status
+- optional expandable code
+
+The code matters because the query is repeatable. The main product value is the data it produces.
+
+## Current Implementation
+
+The first implementation slice is wired through:
+
+- sidebar page: `/workspace/queries`
+- actions: `center.workspace.queries.list`, `center.workspace.queries.upsert`, and `center.workspace.queries.run`
+- HTTP routes: `GET /api/center/workspace/queries`, `GET|POST /api/center/workspace/queries/definitions`, `GET /api/center/workspace/queries/results`, and `POST /api/center/workspace/queries/run`
+- store: protected workspace filesystem state at `protected/query-library/state.json` via `modules/center/src/store/workspaceQueryLibraryStore.ts`
+- run evidence: `/workspace/chats` sessions with `kind: "query_run"`
+
+The query runtime reads the workspace-filesystem-backed document state, selection state, widget library state, and query library state. Query runs write cached results back to the query library and attach `sources` plus `_center.entity` metadata.
+
+## Query Record
+
+A query stores:
+
+- `id`
+- `title`
+- `description`
+- `sources`: the user prompt, chat, document selection, action, or other origins that produced the query
+- `inputSchema`: optional JSON Schema or Zod-style input contract
+- `outputSchema`: JSON Schema or Zod-style output contract
+- `code`: executable query function source for code-backed queries
+- `kind: "agent-driven-query"` plus `data.agentPrompt` for prompt-backed interpretive queries
+- `status`: `draft`, `active`, `paused`, or `archived`
+- `createdAt` and `updatedAt`
+
+Feature-specific query variants should use `kind/data`.
+
+## Query Result
+
+A query result stores:
+
+- `queryId`
+- query revision id
+- `sources`: documents, files, model outputs, prior query results, user prompts, or chats used for this run
+- optional dependency metadata for child query ids and result ids used to produce the result
+- `scopeKey`, such as a date, date range, dashboard slot, or input hash
+- `inputHash` and source hash
+- `status`: `running`, `complete`, or `error`
+- `output`: JSON returned by the query
+- `createdAt`, `updatedAt`, and optional `lastError`
+
+The output should be JSON-serializable. If a widget needs props, an agent can use query output as an input to widget prop generation.
+
+## Shared View Data
+
+When query output is meant to be shown directly, the output should use the shared Center view-data contract instead of inventing a bespoke result shape.
+
+The canonical shape is `CenterQueryViewData` in `modules/center/src/workspace/workspaceQueryViewData.ts`:
+
+```ts
+type CenterQueryViewData = {
+  format: "center.query.view-data.v1";
+  view: "list" | "grid" | "table";
+  title?: string;
+  subtitle?: string;
+  emptyMessage?: string;
+  items?: CenterQueryViewItem[];
+  sections?: CenterQueryViewSection[];
+  columns?: CenterQueryViewColumn[];
+  data?: Record<string, unknown>;
+};
+```
+
+Use `items` for flat lists or grids. Use `sections` for grouped lists or grouped grids. Section items use the same item shape as flat items. The renderer decides the visible layout from `view` plus the presence of `sections`, so callers should not create feature-specific top-level result contracts for “list”, “grouped list”, “grid”, or “grouped grid”.
+
+Each item must have `id` and `title`. Add `entity` when the item represents a durable workspace entity. Add `thumbnail` when a grid item should render as an image or file tile. For table output, put cell values in `item.data` and describe the table with `columns`.
+
+This contract is not only for saved Queries. It is the shared JSON display contract for any agent-produced, query-like, or filter-generated data that needs to be rendered without custom UI.
+
+Archived documents, assets, and files are excluded from query runtime reads and view-data results by default. A query that intentionally needs archived entities must pass `includeArchived: true` to the relevant read API and mark the returned view data with `data.includeArchivedEntities: true`.
+
+The top-level React switch is `WorkspaceQueryViewDataRenderer` in `apps/vite/src/center/workspace/WorkspaceQueryViewDataRenderer.tsx`. Surfaces that receive dynamic view data should hand the raw output to this renderer first. Feature-specific code may adapt selected items after normalization, but it should not replace the shared top-level list/grid/table switch unless the data is no longer view data.
+
+### Query Views In Chat And Canvas
+
+A query view is the collection form of the broader entity-backed view model used across Center workspace surfaces.
+
+Agents use `render_query_view` when the user asks for a result set, for example:
+
+```text
+find me all the images that are outside
+```
+
+> Upcoming: Canvas query-view behavior is still settling.
+>
+> The chat behavior here is current. Treat the dedicated canvas result-window behavior below as an upcoming contract until the canvas surfaces harden.
+
+On a canvas, the agent should treat the active canvas as the working set, materialize the relevant file entities, filter by canonical file metadata such as `image.description`, and then call `render_query_view` with `format: "center.query.view-data.v1"`. The result should be a predictable collection view, usually a grid for image results.
+
+Each `render_query_view` call creates its own view. Chat and canvas surfaces should preserve those separate views so a later filtered result does not overwrite the earlier group. The chat can also maintain one connected-entity rollup across all views, deduped by `entityType` plus `entityId`, so follow-up turns inherit the unique set of entities without losing the grouping of each query result.
+
+Generated image galleries use the same path. After `generate_image` creates `center.file` entities, the agent should call `render_query_view` when the generated files are best shown as a gallery or collection. Plain text file ids are not a query view and do not create entity cards.
+
+On canvas chat nodes, rendered results appear as dedicated result windows outside the node. The first window is the connected-entity rollup, rendered through the same query-view grid path as other collections. Each `render_query_view` artifact then gets its own separate result window, preserving the grouping from that tool call instead of replacing earlier query results or mixing them into the chat transcript.
+
+Required consumers:
+
+- `/workspace/queries` result previews and full output
+- workspace agent/chat result surfaces when an agent returns or references a query result intended for display
+- asset image filters and other custom filter mechanisms
+- asset canvas nodes that show filter-generated or query-generated asset data
+- dashboards, widgets, timeline cells, and documents when they need to preview raw reusable data before mapping it into a widget-specific props contract
+
+Current implementation note: `/workspace/queries`, workspace agent tool-result inspection, asset image filters, and asset canvas nodes use `WorkspaceQueryViewDataRenderer` as the shared display switch for `center.query.view-data.v1`. Asset image filters still keep feature-specific controls for creating, rerunning, deleting, and selecting filters, but the returned result display belongs to the shared renderer.
+
+## Runtime Contract
+
+Internally, a query behaves like a function. It must define `run(input, center)` or export a function:
+
+```ts
+async function run(input, center) {
+  const documents = await center.documents.search({ tags: ["sleep"] });
+  return documents.map((document) => ({
+    documentId: document.id,
+    date: document.time,
+    sleepHours: extractSleepHours(document),
+  }));
+}
+```
+
+The function runs on the backend through a sandboxed `node:vm` runner with a small Center API:
+
+- no unrestricted filesystem access
+- no unrestricted network access
+- no ambient workspace secrets
+- a synchronous VM execution cap and an async run timeout
+- JSON-only inputs and outputs
+- explicit read APIs for documents, widgets, selection, query definitions, and prior query results
+- writes only through the query action/store path
+
+This is a practical local sandbox, not a production-grade isolation boundary for hostile code. A stronger worker or process boundary is still the right next step before accepting untrusted arbitrary query code.
+
+## Agent-Driven Queries
+
+Some reusable document questions are interpretive rather than deterministic. Use an **agent-driven Query** when the user wants reusable qualitative-to-quantitative extraction, scoring, grouping, classification, or judgment from document content and code-backed extraction would be brittle or misleading.
+
+An agent-driven Query is still a Query entity. It uses:
+
+- `kind: "agent-driven-query"`
+- `data.agentPrompt`: the saved prompt/instructions for the run
+- `sources`: usually the active document, chat, prompt, or selected document refs that created it
+- `inputSchema` and `outputSchema` when the expected JSON shape is known
+- the same query result, cache, source, dependency, and view-data display contracts as code-backed Queries
+
+Agent-driven Queries cost more than code-backed Queries today because they call a model at run time. Agents should reserve them for interpretive document work and prefer normal code-backed Queries for simple repeatable filtering, joining, counting, or deterministic extraction.
+
+For a document chat asking “turn this qualitative document into quantitative data,” the assistant should create or update an agent-driven Query attached to the active `center.document`, run it, inspect the JSON, and render the result with query view data when the user needs to see it.
+
+## Agent Use
+
+Queries are one affordance an agent can use alongside the API surface, skills, documents, selections, widgets, and placements.
+
+When an agent needs structured workspace data, it should look for an existing query first. If none fits, it can create one, run it, inspect the result, and then use the result wherever useful.
+
+For widget work, durable query creation should usually be delegated to a query subagent. The parent widget agent can make cursory API calls to understand what exists, but the subagent should own the durable query artifact: input schema, output schema, query code, execution, validation, and repair.
+
+Widget agents use `center_action` for Center API calls, including durable Query work. Use `{"action":"center.workspace.queries.upsert","opts":{"query":{...}}}` to create or update query code, and `{"action":"center.workspace.queries.run","opts":{"queryId":"...","input":{},"scopeKey":"..."}}` to execute it with representative input and the intended scope key.
+
+Example user request:
+
+```text
+Show my sleep hours by day for the last month, using anything I wrote in documents.
+```
+
+The agent may:
+
+1. inspect relevant documents and model documents
+2. create or update a query
+3. run it in the sandbox
+4. validate the result against the output schema
+5. use the result in a widget, dashboard, document, or follow-up agent task
+
+The important boundary is durability: the agent creates a reusable asset instead of only creating one answer.
+
+## Query Subagent Contract
+
+A query subagent should be given one bounded data slice, not the whole widget. For a request like “find possible connections between sleep, food, medication, supplements, and daily notes,” separate subagents can create separate daily-series queries. The parent agent can then combine their outputs into a widget or dashboard stat.
+
+Each query subagent should:
+
+1. State the intended query purpose and source assumptions.
+2. Define the input schema before writing code. Default to a date range:
+
+```json
+{
+  "type": "object",
+  "required": ["dateRange"],
+  "properties": {
+    "dateRange": {
+      "type": "object",
+      "required": ["startIso", "endIso"],
+      "properties": {
+        "startIso": { "type": "string" },
+        "endIso": { "type": "string" }
+      }
+    }
+  }
+}
+```
+
+3. Define the output schema before writing code.
+4. Create or update the saved Query.
+5. Run it through `center.workspace.queries.run` with representative input and the intended scope key.
+6. Inspect the output JSON and fix query errors before returning.
+7. Return the query id, result id, run input, scope key, output summary, and caveats.
+
+An empty result can be valid. It must be intentional: the output should use safe empty arrays/counts and metadata such as `reason`, `sourceCount`, or `matchedCount` so the caller can tell “no data matched” from “the query failed.”
+
+## Query Dependencies
+
+Queries should be able to depend on other query results when a widget needs several reusable data slices. Use child queries for extraction and parent queries for composition:
+
+1. Child queries extract narrow reusable series, such as sleep by day, medication by day, supplements by day, or food/caffeine by day.
+2. A parent query declares the child query ids it depends on.
+3. The parent query runs those children or reads their latest valid results for the same input scope.
+4. The parent query joins the child outputs and returns one combined JSON result for the widget.
+
+Dependency runs must be visible in result metadata. A parent result should record which child query ids, revisions, result ids, input hashes, and scope keys it used. If any required child query fails, the parent query should fail with a clear error instead of returning a partial result as if it were complete. Partial data is allowed only when the parent output schema explicitly models missing slices.
+
+Agents can create or run queries through the structured widget-agent query tools. General workspace API reads should use `center_action`, which calls registered action ids directly and caps large results before returning them to the agent:
+
+```json
+{"action":"center.workspace.queries.list","opts":{}}
+{"action":"center.workspace.queries.run","opts":{"queryId":"<query-id>","input":{},"scopeKey":"dashboard.widgets.0"}}
+```
+
+## Models
+
+Model documents and Queries solve different problems:
+
+- A model document defines how to extract a structured object from one document.
+- A query aggregates, filters, joins, computes, or reshapes data across workspace material.
+- A query result can become input to another query, widget, dashboard slot, or agent task.
+
+Use "data model" or "entity type" when describing Center record kinds. Use "LLM model" for OpenRouter or agent model selection.
+
+## Widgets And Dashboards
+
+Widgets still work as prompt-to-result UI generation. A query does not replace that.
+
+For quick dashboard or widget experiments, an agent can generate widget props directly from the prompt and current workspace context. For recurring metrics, trends, tables, and charts, the agent should create or reuse a query as a data sub-layer when the data extraction is itself repeatable.
+
+Preferred recurring path:
+
+1. Query result produces reusable data.
+2. Widget prompt maps that data into props.
+3. Dashboard, timeline, or another placement decides where the widget appears.
+
+## Cache Rules
+
+A cached query result is valid only for the same:
+
+- query revision
+- input hash
+- source set or source hash
+- runtime version
+- output schema revision
+
+If a source document changes, a model document changes, the query code changes, or the output schema changes, the cache should be invalidated or marked stale.
+
+## Initial Implementation Slice
+
+The first implementation slice covers:
+
+1. Query and query-result schemas plus shared `sources`, `_center.entity`, and `kind/data` metadata.
+2. `/workspace/queries` as a sidebar page with list, editor, run button, JSON input, and result preview.
+3. Backend actions for list, upsert, and run.
+4. REST routes for definitions, results, and runs.
+5. Sandboxed backend execution with a read-limited Center API.
+6. Cached query results keyed by query revision, input hash, and scope.
+7. Query run sessions under `/workspace/chats`.
+8. Widget and dashboard agent prompts that inspect or create Queries for recurring data extraction.
+
+The next slice should make query-result selection and widget input wiring more explicit in the UI, then add a stronger sandbox boundary.

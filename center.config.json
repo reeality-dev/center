@@ -1,0 +1,34 @@
+{
+  "name": "center",
+  "modules": [
+    "proxy",
+    "neural-net",
+    "nexus-meta",
+    "nexus-go",
+    "canvas",
+    "core-hub",
+    "plateau",
+    "mods",
+    "problems",
+    "document-parse",
+    "archives",
+    "tint-terminal",
+    "xcp",
+    "jsonic",
+    "nlp",
+    "junction-node",
+    "assort", 
+    "persona",
+    "view-reactor",
+    "playpen",
+    "blueprint",
+    "cache",
+    "kinds",
+    "ide-buddy"
+  ],
+  "esm": true,
+  "allowWriteCommands": true,
+  "_mcpWhitelist": [
+    "agent-browser"
+  ]
+}

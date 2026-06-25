@@ -1,0 +1,12 @@
+/**
+ * App-wide Tailwind entry. Visual Lab previously imported this only from `visual-lab/index.css`,
+ * so lazy-loaded chunks meant workspace chrome (e.g. ToolToolbar in WorkspaceLayout) had no
+ * Tailwind utilities until Visual Lab had been visited once.
+ */
+@import 'tailwindcss';
+
+@source '../../.cgs/@center/view-reactor';
+@source '../../.cgs/@center/nexus-go/procedure';
+@source '../../../../modules/center/src/ui';
+
+@custom-variant dark (&:where(.dark, .dark *));

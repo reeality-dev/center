@@ -1,0 +1,40 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "name": "Center Help",
+  "theme": "mint",
+  "logo": "logo.png",
+  "cursorDocs": {
+    "enabled": false
+  },
+  "navigation": {
+    "groups": [
+      {
+        "group": "User Guide",
+        "expanded": true,
+        "pages": [
+          "center/user-guide-overview",
+          "center/user-guide-collaboration-and-handoffs"
+        ]
+      },
+      {
+        "group": "Center Core",
+        "expanded": true,
+        "pages": [
+          "center/document-model",
+          "center/entity-source-model",
+          "center/forms",
+          "center/queries",
+          "center/schedules",
+          "center/widgets"
+        ]
+      },
+      {
+        "group": "Style Guide",
+        "expanded": true,
+        "pages": [
+          "center/style-guide"
+        ]
+      }
+    ]
+  }
+}

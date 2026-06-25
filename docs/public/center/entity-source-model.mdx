@@ -1,0 +1,575 @@
+# Entities And Sources
+
+<DocumentType type="conceptual" />
+
+Use this page as the shared Center data-model reference.
+
+Documents are one Center entity type, not the only one.
+
+## What this page covers
+
+This page explains the core workspace entities, what each one is for, and how they relate to each other.
+
+Use the dedicated page for the detailed contract of a specific entity family:
+
+- [`Documents`](/center/document-model)
+- [`Forms`](/center/forms)
+- [`Queries`](/center/queries)
+- [`Schedules`](/center/schedules)
+- [`Widgets`](/center/widgets)
+
+## Canonical entity type IDs
+
+These are the current canonical `center.*` entity types used by workspace entity rendering and assistant tooling:
+
+- `center.document`
+- `center.form`
+- `center.formSubmission`
+- `center.query`
+- `center.query.result`
+- `center.schedule`
+- `center.asset`
+- `center.asset.imageFilter`
+- `center.canvas`
+- `center.canvasRevision`
+- `center.widget.template`
+- `center.widget.view`
+- `center.widget.cacheEntry`
+- `center.widget.dashboard`
+- `center.chat`
+- `center.request`
+- `center.searchSession`
+- `center.backgroundJob`
+- `center.file`
+- `center.folder`
+- `center.scratchpad`
+- `center.user`
+- `center.virtualFriend`
+- `center.documentRevision`
+- `center.documentBranch`
+- `center.annotation`
+- `center.entityRenderer`
+
+New docs should use those canonical names.
+
+Normalization may still accept older or shorter input names at some boundaries. New docs, prompts, and code should write canonical `center.*` names.
+
+## Core entity model
+
+The main product-level entities are:
+
+- documents: notes, reports, form documents, model documents, and form response documents
+- queries: reusable data logic and cached results
+- schedules: reusable recurrence rules and timed launch contracts
+- assets: reusable people, objects, environments, and other creative/workspace reference bundles
+- widgets: reusable UI, including built-in widgets and custom widgets
+- dashboards: durable widget surfaces and their saved usage
+- files: uploaded and workspace-managed files
+- chats and requests: conversations, agent runs, collaboration handoffs, and help requests
+- canvases: durable visual workspaces and their revisions
+- scratchpads: temporary collection trays for workspace entities
+- annotations: text comments attached to an entity or a point within an entity preview
+- users and virtual friends: human and AI participant identities
+- Visual Lab spaces, topics, and views: durable visual research output
+
+Supporting records, such as `sources`, selections, and artifacts, can attach to those entities without becoming standalone canonical entity types themselves.
+
+## Identity
+
+When a UI surface, tool, or API needs to point at one durable workspace thing, use a stable entity reference: entity type, entity id, and an optional revision id when the specific revision matters.
+
+When those references become visible in UI or chat cards, keep the rendered surface tied to the durable entity instead of a stale snapshot.
+
+Entity references are handles. They are enough to point at the durable thing, but not enough to trust every field that might be shown beside them in UI.
+
+When exact metadata, body content, previews, or revision details matter, materialize the current entity record through the relevant read path before reasoning or mutating. The same rule applies to assistant workflows and canvas-launched conversations: entity refs stay handles until the current record is loaded.
+
+## Data layers
+
+Center mixes several kinds of data around the same entity. Keep them separate.
+
+### Structural data
+
+Structural data is durable product state. If it changes, the workspace meaning changes.
+
+Examples include:
+
+- chat messages
+- document bodies and revisions
+- canvas nodes and edges
+- stored entity metadata
+- durable connected entity refs
+
+Structural updates should read the latest canonical state and apply the intended change. Filtered lists, route-local snapshots, and temporary UI selections must not become the canonical replacement payload.
+
+### Presentational data
+
+Presentational data is how structural data is currently shown.
+
+Examples include:
+
+- modal stack state
+- layout and split sizes
+- scroll position
+- canvas zoom and viewport
+- node size or placement chrome
+
+Presentational data is not structural content. Persist it only when the layout itself is a product feature, and keep those writes separate from content writes.
+
+### Inferred data
+
+Inferred data is context derived from structural records, rendered views, launch context, or user action.
+
+It can improve continuity, but it should stay small, explainable, and refreshable from canonical records. Do not let inferred data replace the underlying entity read when exact fields matter.
+
+### Operational data
+
+Operational data describes work in progress.
+
+Examples include:
+
+- tool calls and tool results
+- streaming status
+- retry state
+- child chat status
+- background job state
+
+Operational data should stay inspectable and chronologically tied to the work that produced it. Returned ids or handles are still handles, not full entity records.
+
+## Revisioned mutations
+
+Revisioned entity families record changes as immutable snapshots behind the current entity head. Documents and canvases are revisioned today.
+
+Normal UI and agent code should mutate revisioned entities by intent:
+
+- create one entity
+- patch one entity
+- archive or restore named entities
+- set the current revision for one entity
+- run a server-side updater for one entity
+
+Collection-shaped replacement is a maintenance boundary, not a normal editing API. A filtered list, selected subset, route-local cache, or stale editor snapshot must never become the canonical collection for a revisioned family. Backend replacement paths preserve omitted entities by default; destructive replacement requires an explicit replacement contract and, for documents, the current head commit id.
+
+UI-only state around a revisioned family still needs a named mutation boundary. For documents, dock layout changes such as closing, moving, splitting, and resizing panes use a layout-only mutation so route chrome does not rewrite document snapshots.
+
+## Sources
+
+If one thing in Center is created, updated, or launched from something else, use `sources`.
+
+`sources` are the durable paper trail. They answer where something came from, who or what initiated it, and why it exists.
+
+Use `sources` for things like:
+
+- a form response created from a form document
+- a document created from a prompt or selected text
+- a query created from a request and later run against documents or files
+- a widget view created from a prompt, query result, or dashboard slot
+- a conversation started from a rendered entity
+- a schedule, document, query, or widget created by an agent inside a parent agent task
+
+`sources` should be an array. Many useful records have more than one source.
+
+Keep it simple: if something turns other material into a new thing, record the origin in `sources`. If a user, agent, integration, or system process initiated the change, record that initiator on the source `actor`.
+
+### Source shape
+
+New source records should use these fields:
+
+- `kind`: the source category, such as `entity`, `trigger`, `agent-action`, or `user-action`
+- `entity`: the durable entity being used as input or launch context
+- `actor`: the human, agent, system, or integration that initiated the action
+- `reason`: the short reason this output was created or changed
+- `parentSourceId`: the previous source id when this action is part of a longer chain
+- `createdAt`: when this source step happened
+- `data`: bounded extra fields for the specific source kind
+
+Older records may keep entity references under `data.entityType` and `data.entityId`. New code should write the top-level `entity`.
+
+### Triggers
+
+A trigger is a source with `kind: "trigger"`.
+
+Use trigger sources when something starts because of a schedule, UI command, slash command, webhook, integration request, or another automatic event. The trigger source should still name the actor and entity context. For example, a due schedule can create a trigger source whose actor is the workspace schedule runner and whose entity is the `center.schedule`.
+
+### Agent-initiated work
+
+When an agent creates or mutates a durable entity, record a source step with:
+
+- `kind: "agent-action"`
+- `actor.kind: "agent"`
+- the chat or agent entity in `actor.entity`
+- the parent task, schedule, query, request, or document in `entity`
+- `parentSourceId` when the agent action came from an earlier source step
+- `reason` describing the instruction that caused the output
+
+This is the chain-of-command model for agent work. A document created by a child agent from a parent task should preserve both the immediate child-agent source and the parent source id so reviewers can trace the line from user request to parent task to child action to final entity.
+
+### Manual work
+
+When a person directly creates or changes a durable entity, record `kind: "user-action"` and `actor.kind: "human"` where the surface needs a paper trail. Simple inline edits can still rely on document revision history, but cross-entity creation should use `sources`.
+
+## Entity families
+
+### Documents `center.document`
+
+Documents are the default durable written entity in Center.
+
+Use a document when the thing you want to keep is mainly text or document-shaped workspace material: notes, reports, briefs, source trails, and document variants such as forms or model documents.
+
+Documents relate to:
+
+- form documents and form response documents
+- model documents that help extract structure from documents
+- files that may be interpreted or summarized into documents
+- queries that read across documents
+- Visual Lab output that may cite documents as sources
+
+Use [`Documents`](/center/document-model) for the document model.
+
+### Form documents `center.form`
+
+A form document is a document that renders repeatable structured input.
+
+It is still part of the documents surface, but it has form-specific metadata and behavior.
+
+Form documents relate to:
+
+- response documents created from submissions
+- documents more broadly, because forms are document variants rather than a separate storage system
+- sources, because responses should preserve the originating form
+
+Use [`Forms`](/center/forms) for the form contract.
+
+### Form response documents `center.formSubmission`
+
+A form response document is the durable result of submitting a form document.
+
+It should be readable like a normal document while preserving its link back to the source form and the raw structured submission data.
+
+Form response documents relate to:
+
+- the form document they were created from
+- documents, because they stay editable, searchable, and linkable as normal documents
+- sources, because the source form should remain attached
+
+Use [`Forms`](/center/forms) for the exact response shape.
+
+### Model documents
+
+A model document is currently a document variant, not a separate first-class canonical entity type in the rendered `center.*` entity list.
+
+Its purpose is to describe how to extract structured information from one document. That makes it a durable authoring entity, even though it currently rides on the normal document shape.
+
+Model documents relate to:
+
+- source documents they extract from
+- extraction output stored back onto documents
+- queries, which operate at a broader reusable data layer
+
+Use [`Documents`](/center/document-model) and [`Queries`](/center/queries) together when describing the difference between model documents and queries.
+
+### Queries `center.query`
+
+Queries are reusable data entities for agents.
+
+Their job is to read across workspace material, turn it into structured JSON, and make that reusable output available to widgets, dashboards, documents, and agents.
+
+Queries relate to:
+
+- documents and files as common inputs
+- model documents and extraction output as structured inputs
+- query results as cached executions
+- widgets and dashboards that consume query output
+
+Use [`Queries`](/center/queries) for the query contract.
+
+### Query results `center.query.result`
+
+A query result is the durable cached result of running a query for a specific input scope.
+
+It is not the query definition itself. It is one execution result tied to a query revision and scope.
+
+Query results relate to:
+
+- the query definition that produced them
+- widgets or dashboards that may consume them
+- sources that explain what material informed the run
+
+Use [`Queries`](/center/queries) for result semantics and cache rules.
+
+### Schedules `center.schedule`
+
+Schedules are reusable recurrence entities.
+
+Their job is to preserve a natural-language scheduling prompt together with the schematized versioned schedule spec that runtime behavior actually uses.
+
+Schedules relate to:
+
+- documents when a document owns the current schedule
+- chats started by a due schedule
+- notifications emitted by schedule triggers
+- future workspace surfaces that need the same recurrence contract
+
+Use [`Schedules`](/center/schedules) for the schedule contract.
+
+### Canvases `center.canvas`
+
+> Upcoming: Canvas is still an active product slice.
+>
+> Document the stable model here, but keep unsettled canvas behavior explicitly marked until the product hardens.
+
+A canvas is a durable visual workspace for arranging chats, files, views, and other entities in space.
+
+Canvases relate to:
+
+- canvas revisions that preserve durable history
+- chats and view panels placed from shared workspace context
+- files, documents, and other entities represented on the canvas
+- layout-only mutations that move or resize nodes without rewriting underlying entity content
+
+Drag, selection, overlay, keyboard, and canvas-launched chat behavior should follow the shared workspace interaction rules; this page only defines the durable data model.
+
+### Canvas revisions `center.canvasRevision`
+
+A canvas revision is the immutable snapshot behind the current canvas head.
+
+Canvas revisions relate to:
+
+- the current canvas entity
+- full-canvas history and recovery
+- layout and structural mutation boundaries
+
+Treat canvas revisions like document revisions: reread canonical state before full-collection writes, and keep layout-only changes on their own mutation path.
+
+### Widget templates `center.widget.template`
+
+A widget template is a reusable UI definition.
+
+Its job is to describe a named widget component, its props contract, and its preview/default material so it can be reused across workspace surfaces.
+
+Built-in widget templates are source-defined and shared by all workspaces. User-created widget templates live in the protected workspace widget-library state on the workspace filesystem; they describe the reusable component contract but do not by themselves store React source code. When a custom widget needs new component code, the current implementation keeps that code in the bounded generated-widget source tree and stores the template metadata in the encrypted workspace state.
+
+Widget templates relate to:
+
+- widget views that choose where and why to use a template
+- cache entries that store generated props for a template in a specific scope
+- queries or prompts that provide the data behind a widget
+
+Use [`Widgets`](/center/widgets) for the widget model.
+
+### Widget views `center.widget.view`
+
+A widget view is a saved instruction for using a widget on a particular surface.
+
+It links a chosen widget to a target surface, prompt, size, and status. A view is closer to a durable placement recipe than to a raw component definition.
+
+Widget views relate to:
+
+- widget templates they invoke
+- cache entries generated for particular scopes
+- dashboards and timeline cells that render the result
+- queries when reusable data is part of the flow
+
+Use [`Widgets`](/center/widgets) for the detailed view model.
+
+### Widget cache entries `center.widget.cacheEntry`
+
+A widget cache entry is the stored output for one widget view and one bounded scope.
+
+Its job is to preserve generated props and status for a specific date, date range, slot, or other scope key.
+
+Cache entries are database records. They store generated JSON props, scope metadata, status, errors, prompt/input hashes, and query result references. They do not store component source.
+
+Widget cache entries relate to:
+
+- the widget view that produced them
+- query results or other inputs used to generate them
+- dashboards, timeline cells, and other surfaces that render them
+
+Use [`Widgets`](/center/widgets) for the generation and cache model.
+
+### Widget dashboards `center.widget.dashboard`
+
+A widget dashboard is a durable dashboard surface with a chosen date range and saved widget usage.
+
+Its job is to give widgets a stable user-facing surface rather than leaving them as disconnected generated UI.
+
+Widget dashboards relate to:
+
+- widget views and cache entries
+- dashboard slots or placements
+- queries that supply recurring dashboard data
+
+Use [`Widgets`](/center/widgets) for the dashboard relationship.
+
+### Chats `center.chat`
+
+A chat is the durable record for conversations, assistant turns, parent agents, and child subagents.
+
+Its purpose is inspection and lineage: what was asked, what tools were available, what messages and events occurred, and what outputs or related entities were involved. Agent and subagent tools should point at chats by returning `center.chat` entity references.
+
+Chats relate to:
+
+- sources and trigger metadata
+- message and output artifacts that make generated or rendered results inspectable
+- documents, queries, widgets, or other entities they create or inspect
+- search sessions when a more specialized flow is mirrored into the broader chat surface
+
+### Search sessions `center.searchSession`
+
+A search session is a specialized research or search-oriented session.
+
+Its job is to capture a focused search flow, its messages, and its source-backed result, without making every research interaction look like the same generic session type.
+
+Search sessions relate to:
+
+- source material and source summaries
+- chats, because search runs may also be reflected in the general conversation surface
+- documents or Visual Lab output that may be created from the findings
+
+### Background jobs `center.backgroundJob`
+
+A background job is a durable operational entity for a lock-protected Center processor.
+
+Use it for system jobs that need admin observability: current status, lock identity, run counts, recent runs, and last error. The current built-in jobs are image descriptions, image thumbnails, and document summaries.
+
+Background jobs relate to:
+
+- files and documents they enrich with metadata
+- admin-only diagnostics and operational screens
+- entity metadata conventions, because each job records its generated output on the affected file or document entity
+
+### Files `center.file`
+
+Files are durable workspace-managed file entities.
+
+Use them for uploaded or stored artifacts that are better treated as files than as documents.
+
+Files relate to:
+
+- documents that cite, summarize, or interpret them
+- queries that read file-derived data
+- sources, because file-backed work should preserve where it came from
+
+### Folders `center.folder`
+
+Folders are the navigational container entities for the workspace file tree.
+
+Their role is organizational rather than explanatory, but they are still entity-shaped because agents and UI may need to point at them directly.
+
+Folders relate to:
+
+- files inside the folder
+- file-management workflows and navigation
+
+### Annotations `center.annotation`
+
+Annotations are durable comments on another entity.
+
+Use them when a person needs to leave text feedback on a whole entity or on a precise point within a rendered entity, such as a percentage-based point on an image preview.
+
+Annotations relate to:
+
+- the target entity they comment on
+- entity rendering, because annotations should appear with the rendered target where useful
+- sources, when annotations are created by an agent or workflow rather than a direct user action
+
+### Visual Lab spaces
+
+A Visual Lab space is the top-level durable research area inside Visual Lab.
+
+Its purpose is to group related topics under one broader area of work.
+
+Visual Lab spaces relate to:
+
+- topics inside the space
+- views nested under those topics
+- documents, files, queries, and sources that the visual output may reference
+
+Visual Lab is part of the conceptual Center entity model, but its `center.visualLab.*` entity types are not yet part of the current built-in entity-rendering list described above.
+
+### Visual Lab topics
+
+A Visual Lab topic is a durable subject inside a space.
+
+Its purpose is to hold one coherent topic of explanation or research while allowing multiple alternate views of that same topic.
+
+Visual Lab topics relate to:
+
+- the parent space
+- one or more views of the topic
+- the cited source material behind that topic
+
+### Visual Lab views
+
+A Visual Lab view is one presentation of a topic.
+
+Its job is to change how the same topic is shown without making it a different topic entirely.
+
+Visual Lab views relate to:
+
+- the topic they belong to
+- shared layouts, renderers, and schema-defined panels
+- sources or linked workspace entities that support the rendered explanation
+
+## Supporting records
+
+### Selections
+
+Selections are important workspace records, but they are not the same thing as the primary durable entity families above.
+
+Their job is to capture what the user or agent is currently pointing at: an entity, text range, or other selected material that may become a source for follow-up work.
+
+Selections relate to:
+
+- entity boundaries
+- sources
+- conversations, queries, and agent actions launched from the current selection
+
+### Artifacts
+
+Artifacts are structured result records attached to another entity or record. They are not currently a canonical `center.*` entity type in the workspace entity-rendering list.
+
+Use artifacts when an assistant, run, query, or other workflow produces something that should be visible and inspectable, but does not need to become a durable document, file, query, widget, or dashboard on its own.
+
+Common artifact uses include:
+
+- chat display blocks such as embedded documents, entity cards, generated images, or rendered widgets
+- chat output metadata used by summaries and inspectors
+- run output rows that describe files, pages, generated material, or navigation targets
+
+Artifacts should stay close to the record that produced them. For example, workspace assistant image generation stores a `generatedImages` artifact on the assistant message that reports the result, and mirrors the same artifact into the chat output for inspection.
+
+A generated image artifact has this shape:
+
+```ts
+{
+  type: "generatedImages",
+  prompt: string,
+  model: string,
+  images: Array<{
+    url: string,
+    contentType?: string,
+    fileName?: string,
+    width?: number,
+    height?: number,
+  }>,
+  description?: string,
+}
+```
+
+Today those generated image artifacts usually store remote image URLs returned by the image provider. They do not automatically create `center.file` records unless a later workflow explicitly imports or uploads the generated output into workspace file storage.
+
+Use a file instead of an artifact when the output should be managed as a durable workspace file: upload lifecycle, folders, permissions, previews, download behavior, or reuse as a file-backed source.
+
+### Entity renderers `center.entityRenderer`
+
+Entity renderers are built-in rendering definitions used by `render_entities`.
+
+They are part of the entity system because the assistant can point at them, but they are not normal user-authored workspace content. They are infrastructure for rendering other entities.
+
+Entity renderers relate to:
+
+- the entity families they render into cards
+- widgets, because built-in entity cards and built-in widgets overlap conceptually
+- the assistant and chat UI
